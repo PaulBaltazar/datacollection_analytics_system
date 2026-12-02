@@ -1,0 +1,12 @@
+flowchart TD
+    User[Browser / Users] --> LB1[LoadBalancer: Enter Data]
+    User --> LB2[LoadBalancer: Show Results]
+    LB1 --> ED[Enter Data Pods]
+    LB2 --> SR[Show Results Pods]
+    ED --> AUTH[Auth Service]
+    SR --> AUTH
+    ED --> MYSQL[(MySQL + PVC)]
+    SR --> AN[Analytics Service]
+    AN --> MYSQL
+    AN --> MONGO[(MongoDB + PVC)]
+    SR --> MONGO
