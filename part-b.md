@@ -145,7 +145,58 @@ kubectl -n project2 top pods
 
 Repeat the HPA deployment and scaling test on GKE once Part A is deployed and access is available.
 
-GKE testing status: Pending.
+
+## GKE Testing Results
+
+The HPA was successfully deployed and tested on Google Kubernetes Engine (GKE). The same HPA configuration and load generator used during local testing were used on GKE without any changes.
+
+| Metric | Before Load | During Load | After Load |
+|---|---|---|---|
+| Replicas | 1 | 5 | 1 |
+| CPU utilization | 3% | Up to 497% | 6% |
+| Ready replicas | 1/1 | 5/5 | 1/1 |
+
+### Load Test Results
+
+- Test duration: 5 minutes
+- Concurrent workers: 8
+- Successful logins: 2,481
+- Failed requests: 0
+- Success rate: 100%
+- Approximate throughput: 8.27 requests per second
+
+### Scale-Out
+
+When authentication traffic increased, CPU utilization exceeded the configured target of 50%. The HPA automatically increased the number of replicas from one to five. All five authentication pods were running and ready with zero restarts.
+
+### Scale-In
+
+After the load test completed, CPU utilization decreased to 6%. Following the 60-second stabilization window, the HPA automatically reduced the number of replicas from five back to one.
+
+## Local and GKE Comparison
+
+| Metric | Local Kubernetes | GKE |
+|---|---|---|
+| Minimum replicas | 1 | 1 |
+| Maximum replicas reached | 5 | 5 |
+| Peak CPU utilization | 500% | 497% |
+| Successful logins | 2,820 | 2,481 |
+| Failed requests | 0 | 0 |
+| Success rate | 100% | 100% |
+| Approximate throughput | 9.40 req/s | 8.27 req/s |
+| Automatic scale-out | Successful | Successful |
+| Automatic scale-in | Successful | Successful |
+
+## Conclusion
+
+Horizontal autoscaling was successfully implemented and demonstrated in both local Kubernetes and GKE environments. The authentication service automatically increased its replicas during high demand and returned to one replica when demand decreased.
+
+Both tests completed with zero failed requests. No manual scaling was required.
+
+CPU utilization remained above the target during sustained demand because the HPA reached its configured maximum of five replicas. Further performance testing and analysis are covered in Part C.
+
+The HPA remains deployed on GKE for Part C testing and the final project demonstration.
+
 
 ## Cleanup
 
