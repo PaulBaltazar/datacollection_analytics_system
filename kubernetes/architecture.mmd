@@ -1,12 +1,38 @@
+
 flowchart TD
-    User[Browser / Users] --> LB1[LoadBalancer: Enter Data]
-    User --> LB2[LoadBalancer: Show Results]
-    LB1 --> ED[Enter Data Pods]
-    LB2 --> SR[Show Results Pods]
-    ED --> AUTH[Auth Service]
-    SR --> AUTH
-    ED --> MYSQL[(MySQL + PVC)]
-    SR --> AN[Analytics Service]
-    AN --> MYSQL
-    AN --> MONGO[(MongoDB + PVC)]
-    SR --> MONGO
+    User["Users / Web Browser"]
+
+    subgraph GKE["Google Kubernetes Engine - project2-cluster"]
+        LB1["LoadBalancer Service: enter-data"]
+        LB2["LoadBalancer Service: show-results"]
+
+        ED["Enter Data Pods"]
+        SR["Show Results Pods"]
+        AUTH["Auth Service + Pods"]
+        AN["Analytics Service + Pods"]
+
+        MYSQL["MySQL Service + Pod"]
+        MONGO["MongoDB Service + Pod"]
+
+        MYSQLPVC[("MySQL PVC - 2 GiB")]
+        MONGOPVC[("MongoDB PVC - 2 GiB")]
+
+        LB1 --> ED
+        LB2 --> SR
+
+        ED --> AUTH
+        SR --> AUTH
+        AUTH --> MYSQL
+
+        ED --> MYSQL
+        SR --> AN
+        AN --> MYSQL
+        AN --> MONGO
+        SR --> MONGO
+
+        MYSQL --- MYSQLPVC
+        MONGO --- MONGOPVC
+    end
+
+    User --> LB1
+    User --> LB2
