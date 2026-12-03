@@ -1,0 +1,64 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  namespace: project2
+  name: partb-auth-load
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 420
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: load
+          image: python:3.12-slim
+          resources:
+            requests:
+              cpu: 100m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 128Mi
+          env:
+            - name: LOAD_USER
+              valueFrom:
+                secretKeyRef:
+                  name: partb-load-credentials
+                  key: username
+            - name: LOAD_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: partb-load-credentials
+                  key: password
+            - name: LOAD_URL
+              value: http://auth-service:5000/auth/login
+          command: [python, -u, -c]
+          args:
+            - |
+              import concurrent.futures, json, os, time, urllib.request
+              payload = json.dumps({'username': os.environ['LOAD_USER'], 'password': os.environ['LOAD_PASSWORD']}).encode()
+              url = os.environ['LOAD_URL']
+              def login():
+                  req = urllib.request.Request(url, data=payload, headers={'Content-Type': 'application/json', 'Connection': 'close'})
+                  with urllib.request.urlopen(req, timeout=10) as response:
+                      if response.status != 200 or not json.load(response).get('access_token'):
+                          raise RuntimeError('Login did not return a token')
+              login()
+              print('Test login succeeded; starting bounded load')
+              deadline = time.monotonic() + 300
+              def worker():
+                  ok = failed = 0
+                  while time.monotonic() < deadline:
+                      try:
+                          login()
+                          ok += 1
+                      except Exception:
+                          failed += 1
+                      time.sleep(0.1)
+                  return ok, failed
+              with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+                  results = list(pool.map(lambda _: worker(), range(8)))
+              ok, failed = map(sum, zip(*results))
+              print(f'Successful logins: {ok}; failed requests: {failed}')
+              if not ok:
+                  raise SystemExit(1)
